@@ -18,8 +18,9 @@ done
 # 2. Create the tables (safe to run on every start).
 php bin/init-db.php
 
-# 3. Apache runs as www-data and must be able to write uploads and sessions.
-mkdir -p storage/uploads storage/sessions
+# 3. Apache runs as www-data and must be able to write uploads.
+#    Sessions are stored in DynamoDB, so they need no local folder.
+mkdir -p storage/uploads
 chown -R www-data:www-data storage
 
 # 4. Start the web server (the CMD from the Dockerfile).

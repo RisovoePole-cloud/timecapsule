@@ -24,8 +24,7 @@ src/capsules.php                 capsule queries, open_due_capsules(), access ru
 src/controllers/                 one file per page group
 views/                           HTML templates (layout.php + one file per page)
 bin/init-db.php                  creates the tables from database/schema.sql
-storage/uploads/                 uploaded files
-storage/sessions/                PHP session files
+storage/uploads/                 uploaded files (kept in S3)
 deploy/nginx.conf                sample nginx site for an Ubuntu server
 composer.json / composer.lock    Composer packages (vendor/ is not in git)
 ```
@@ -139,6 +138,14 @@ set in `docker-compose.yml`. The code reads every setting with `config()` in
 | `MAX_UPLOAD_MB` | `5` | Maximum attachment size, in MB |
 | `MAIL_DELAY_SECONDS` | `3` | How long the simulated "send e-mail" step takes |
 | `AUTH_ENABLED` | `true` | `false`: no login, everybody is the built-in **Guest** user |
+| `AWS_REGION` | `eu-central-1` | Region of the S3 bucket and the DynamoDB session table |
+| `SESSION_TABLE` | `timecapsule-sessions` | DynamoDB table for PHP sessions |
+
+Sessions are stored in DynamoDB, so the table named by `SESSION_TABLE` must exist before the
+app starts. It needs a String partition key named `id`; an `expires` attribute can be set as a
+TTL attribute. On EC2 no access keys are needed: the SDK takes the credentials of the instance
+role, which must allow `dynamodb:GetItem`, `dynamodb:PutItem`, `dynamodb:UpdateItem`,
+`dynamodb:DeleteItem`, `dynamodb:Scan` and `dynamodb:BatchWriteItem` on that table.
 
 PHP's own upload limits must be a bit larger than `MAX_UPLOAD_MB`, so that the app can show its
 own error message. Use `upload_max_filesize = 6M` and `post_max_size = 8M` (on Windows in
@@ -229,7 +236,7 @@ the settings come from `.env`.
 
 **4. File permissions**
 
-PHP-FPM runs as `www-data` and must be able to write uploads and sessions:
+PHP-FPM runs as `www-data` and must be able to write uploads (sessions are stored in DynamoDB):
 
 ```bash
 sudo chown -R www-data:www-data /var/www/timecapsule/storage

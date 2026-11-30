@@ -1,6 +1,9 @@
 <?php
 // Loaded first by every entry point (public/index.php and bin/init-db.php).
 
+use Aws\DynamoDb\DynamoDbClient;
+use Aws\DynamoDb\SessionHandler;
+
 define('ROOT_DIR', dirname(__DIR__));
 
 // 1. Composer packages (vendor/ is created by "composer install").
@@ -42,10 +45,22 @@ if (PHP_SAPI !== 'cli') {
     });
 }
 
-// Sessions are plain files in storage/sessions/.
+// Sessions are stored in DynamoDB. The table (SESSION_TABLE) must have a String
+// partition key named "id"; an "expires" attribute can be used as a TTL attribute.
+// Credentials are not configured here: the SDK uses its default provider chain,
+// which on an EC2 instance takes the permissions of the instance role.
 function start_session(): void
 {
-    session_save_path(ROOT_DIR . '/storage/sessions');
+    $client = new DynamoDbClient([
+        'version' => 'latest',
+        'region' => config('AWS_REGION', 'eu-central-1'),
+    ]);
+
+    $handler = SessionHandler::fromClient($client, [
+        'table_name' => config('SESSION_TABLE', 'timecapsule-sessions'),
+    ]);
+    $handler->register();
+
     session_name('timecapsule_session');
     session_set_cookie_params([
         'httponly' => true,

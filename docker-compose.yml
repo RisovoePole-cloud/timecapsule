@@ -18,6 +18,10 @@ services:
       MAX_UPLOAD_MB: "5"
       MAIL_DELAY_SECONDS: ${MAIL_DELAY_SECONDS:-3}
       AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      # Sessions live in DynamoDB. The table must already exist; credentials come
+      # from the instance role (or from the usual AWS environment variables).
+      AWS_REGION: ${AWS_REGION:-eu-central-1}
+      SESSION_TABLE: ${SESSION_TABLE:-timecapsule-sessions}
     volumes:
       # Uploaded files survive container restarts.
       - uploads:/var/www/html/storage/uploads
